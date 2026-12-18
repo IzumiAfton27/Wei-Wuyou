@@ -1,0 +1,218 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLanguage(lang) {
+      return lang == 'es' || lang == 'en';
+    }
+
+    function isValidGameMode(mode) {
+      return mode == 'noche_muertos' || mode == 'kokoroverse';
+    }
+
+    function isValidProtagonistRole(role) {
+      return role == 'obsidian_girl' || role == 'solar_girl' || role == 'custom_avatar';
+    }
+
+    function isValidSpeakerRole(role) {
+      return role == 'obsidian_girl' || role == 'solar_girl' || role == 'best_friend' ||
+             role == 'haru' || role == 'ren' || role == 'sora' || role == 'mika' || role == 'narrator';
+    }
+
+    function isValidPartnerRole(role) {
+      return role == 'obsidian_girl' || role == 'solar_girl' || role == 'best_friend' ||
+             role == 'trio_bond' || role == 'haru' || role == 'ren' || role == 'sora' ||
+             role == 'mika' || role == 'ensemble';
+    }
+
+    function isValidTimelineForMode(mode, t) {
+      return (mode == 'noche_muertos' && (t == 'preparatoria_cempasuchil' || t == 'plaza_animas' || t == 'umbral_crepusculo')) ||
+             (mode == 'kokoroverse' && (t == 'sakura_academy' || t == 'rainy_shibuya' || t == 'starlight_festival'));
+    }
+
+    function isValidStringList(arr, minLen, maxLen) {
+      return arr is list && arr.size() >= minLen && arr.size() <= maxLen &&
+             (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 300));
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId == request.auth.uid &&
+             isValidLanguage(data.language) &&
+             isValidProtagonistRole(data.protagonistRole) &&
+             data.obsidianName is string && data.obsidianName.size() <= 30 &&
+             data.solarName is string && data.solarName.size() <= 30 &&
+             data.friendName is string && data.friendName.size() <= 30 &&
+             data.kokoroAvatarName is string && data.kokoroAvatarName.size() <= 30 &&
+             data.pronouns is string && data.pronouns.size() >= 1 && data.pronouns.size() <= 24 &&
+             data.hairStyle is string && data.hairStyle.size() >= 1 && data.hairStyle.size() <= 32 &&
+             data.hairColor is string && data.hairColor.size() >= 1 && data.hairColor.size() <= 32 &&
+             data.eyeColor is string && data.eyeColor.size() >= 1 && data.eyeColor.size() <= 32 &&
+             data.outfitStyle is string && data.outfitStyle.size() >= 1 && data.outfitStyle.size() <= 32 &&
+             data.accessory is string && data.accessory.size() >= 1 && data.accessory.size() <= 32 &&
+             data.personality is string && data.personality.size() >= 1 && data.personality.size() <= 32 &&
+             isValidStringList(data.avatarInterests, 1, 3) &&
+             data.musicEnabled is bool &&
+             data.musicVolumePct is int && data.musicVolumePct >= 0 && data.musicVolumePct <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMultiverseRun(data) {
+      return data.userId == request.auth.uid &&
+             isValidGameMode(data.gameMode) &&
+             (data.status == 'active' || data.status == 'completed') &&
+             isValidLanguage(data.language) &&
+             isValidProtagonistRole(data.protagonistRole) &&
+             data.protagonistName is string && data.protagonistName.size() >= 1 && data.protagonistName.size() <= 30 &&
+             data.castNames is map && data.castNames.size() >= 3 && data.castNames.size() <= 4 &&
+             data.pronouns is string && data.pronouns.size() >= 1 && data.pronouns.size() <= 24 &&
+             data.hairStyle is string && data.hairStyle.size() >= 1 && data.hairStyle.size() <= 32 &&
+             data.hairColor is string && data.hairColor.size() >= 1 && data.hairColor.size() <= 32 &&
+             data.eyeColor is string && data.eyeColor.size() >= 1 && data.eyeColor.size() <= 32 &&
+             data.outfitStyle is string && data.outfitStyle.size() >= 1 && data.outfitStyle.size() <= 32 &&
+             data.accessory is string && data.accessory.size() >= 1 && data.accessory.size() <= 32 &&
+             data.personality is string && data.personality.size() >= 1 && data.personality.size() <= 32 &&
+             isValidStringList(data.avatarInterests, 1, 3) &&
+             isValidStringList(data.activeLoveInterests, 1, 4) &&
+             data.characterInterests is map && data.characterInterests.size() >= 3 && data.characterInterests.size() <= 4 &&
+             data.characterTones is map && data.characterTones.size() >= 3 && data.characterTones.size() <= 4 &&
+             data.affinities is map && data.affinities.size() >= 3 && data.affinities.size() <= 4 &&
+             isValidTimelineForMode(data.gameMode, data.currentTimeline) &&
+             data.chapterNumber is int && data.chapterNumber >= 1 && data.chapterNumber <= 20 &&
+             data.sceneCount is int && data.sceneCount >= 0 && data.sceneCount <= 100 &&
+             data.currentSpeaker is string && data.currentSpeaker.size() <= 50 &&
+             isValidSpeakerRole(data.currentSpeakerRole) &&
+             data.currentEmotion is string && data.currentEmotion.size() <= 32 &&
+             data.currentDialogue is string && data.currentDialogue.size() <= 2000 &&
+             data.currentNarration is string && data.currentNarration.size() <= 2000 &&
+             isValidStringList(data.choiceLabels, 0, 4) &&
+             isValidStringList(data.choiceTargets, 0, 4) &&
+             data.choiceAffinities is list && data.choiceAffinities.size() <= 4 &&
+             isValidStringList(data.choiceTimelines, 0, 4) &&
+             isValidStringList(data.storyLog, 0, 30) &&
+             (!('endingId' in data) || (data.endingId is string && data.endingId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUnlockedEnding(data) {
+      return data.userId == request.auth.uid &&
+             isValidId(data.runId) &&
+             isValidGameMode(data.gameMode) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             (data.category == 'true_romance' || data.category == 'sweet_bond' ||
+              data.category == 'dramatic_twist' || data.category == 'multiverse_paradox') &&
+             isValidProtagonistRole(data.protagonistRole) &&
+             data.protagonistName is string && data.protagonistName.size() >= 1 && data.protagonistName.size() <= 30 &&
+             isValidPartnerRole(data.partnerRole) &&
+             data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 40 &&
+             isValidTimelineForMode(data.gameMode, data.timeline) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1500 &&
+             isValidLanguage(data.language) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       request.resource.data.keys().hasOnly([
+                         'userId', 'language', 'protagonistRole',
+                         'obsidianName', 'solarName', 'friendName', 'kokoroAvatarName',
+                         'pronouns', 'hairStyle', 'hairColor', 'eyeColor',
+                         'outfitStyle', 'accessory', 'personality',
+                         'avatarInterests', 'musicEnabled', 'musicVolumePct',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(request.resource.data);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       request.resource.data.userId == resource.data.userId &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       isValidUserProfile(request.resource.data) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                         'language', 'protagonistRole',
+                         'obsidianName', 'solarName', 'friendName', 'kokoroAvatarName',
+                         'pronouns', 'hairStyle', 'hairColor', 'eyeColor',
+                         'outfitStyle', 'accessory', 'personality',
+                         'avatarInterests', 'musicEnabled', 'musicVolumePct',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /runs/{runId} {
+        allow get: if isOwner(userId) && isValidId(runId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(runId) &&
+                         request.resource.data.status == 'active' &&
+                         request.resource.data.keys().hasOnly([
+                           'userId', 'gameMode', 'status', 'language', 'protagonistRole',
+                           'protagonistName', 'castNames', 'pronouns', 'hairStyle',
+                           'hairColor', 'eyeColor', 'outfitStyle', 'accessory',
+                           'personality', 'avatarInterests', 'activeLoveInterests',
+                           'characterInterests', 'characterTones', 'affinities',
+                           'currentTimeline', 'chapterNumber', 'sceneCount',
+                           'currentSpeaker', 'currentSpeakerRole', 'currentEmotion',
+                           'currentDialogue', 'currentNarration', 'choiceLabels',
+                           'choiceTargets', 'choiceAffinities', 'choiceTimelines',
+                           'storyLog', 'endingId', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMultiverseRun(request.resource.data);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(runId) &&
+                         resource.data.status != 'completed' &&
+                         request.resource.data.gameMode == resource.data.gameMode &&
+                         request.resource.data.userId == resource.data.userId &&
+                         request.resource.data.createdAt == resource.data.createdAt &&
+                         isValidMultiverseRun(request.resource.data) &&
+                         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                           'status', 'language', 'affinities', 'currentTimeline',
+                           'chapterNumber', 'sceneCount', 'currentSpeaker',
+                           'currentSpeakerRole', 'currentEmotion', 'currentDialogue',
+                           'currentNarration', 'choiceLabels', 'choiceTargets',
+                           'choiceAffinities', 'choiceTimelines', 'storyLog',
+                           'endingId', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(runId);
+      }
+
+      match /endings/{endingId} {
+        allow get: if isOwner(userId) && isValidId(endingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(endingId) &&
+                         request.resource.data.keys().hasOnly([
+                           'userId', 'runId', 'gameMode', 'title', 'category',
+                           'protagonistRole', 'protagonistName',
+                           'partnerRole', 'partnerName', 'timeline',
+                           'summary', 'language', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidUnlockedEnding(request.resource.data);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(endingId);
+      }
+    }
+  }
+}

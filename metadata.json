@@ -1,0 +1,6 @@
+{
+  "name": "El sello de la Noche de Muertos",
+  "description": "Juego de romance anime en un multiverso entre la vida escolar moderna y la Noche de Muertos, con dos chicas elegibles como protagonista, su mejor amigo, nombres e intereses editables, música envolvente y múltiples finales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
